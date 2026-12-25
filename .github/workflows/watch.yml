@@ -1,0 +1,30 @@
+name: Court watch
+on:
+  schedule:
+    - cron: "7,37 * * * *"   # every 30 minutes, day and night
+  workflow_dispatch:          # adds the "Run workflow" button
+permissions:
+  contents: write
+concurrency:
+  group: court-watch
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install playwright && playwright install --with-deps --only-shell chromium
+      - run: python watch.py
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+      - name: Remember what was free
+        run: |
+          git add state.json
+          git diff --cached --quiet && exit 0
+          git config user.name "court-watch"
+          git config user.email "court-watch@users.noreply.github.com"
+          git commit -m "Update free slots"
+          git push
