@@ -65,7 +65,9 @@ def settled_week(page, day_number):
 def read_slots(page):
     """Return every matching free slot as 'YYYY-MM-DD HH:MM|court'."""
     page.goto(URL, wait_until="domcontentloaded", timeout=60000)
-    page.wait_for_selector(TILES, state="attached", timeout=45000)
+    # The date strip fills in gradually; wait for all of it (about 31 days).
+    page.wait_for_function("css => document.querySelectorAll(css).length >= 28",
+                           arg=TILES, timeout=45000)
     tiles = page.locator(TILES)
     free, seen = set(), 0
     for i in range(0, tiles.count(), 7):
